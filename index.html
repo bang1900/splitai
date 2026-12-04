@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SplitAI" />
+  <meta name="theme-color" content="#059669" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23059669'/%3E%3Cpath d='M52 44h76a8 8 0 0 1 8 8v84l-14-10-16 10-16-10-16 10-16-10-14 10V52a8 8 0 0 1 8-8z' fill='white'/%3E%3Cpath d='M68 74h44M68 94h32M68 114h24' stroke='%23059669' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>SplitAI — פיצול הוצאות P2P + סריקת חשבוניות</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Heebo', 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .scanner-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #10b981, #34d399, transparent);
+      box-shadow: 0 0 12px #10b981;
+      animation: scanMove 1.6s ease-in-out infinite;
+    }
+    @keyframes scanMove {
+      0% { top: 8%; }
+      50% { top: 88%; }
+      100% { top: 8%; }
+    }
+    .tab-active {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+    }
+    .bottom-nav-active {
+      color: #059669;
+      font-weight: 700;
+    }
+    .chip-selected {
+      background-color: #d1fae5;
+      border-color: #059669;
+      color: #065f46;
+      font-weight: 600;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 lg:pb-8">
+  <!-- App Top Bar -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="receipt-text" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-extrabold text-slate-900 leading-tight truncate tracking-tight">SplitAI</h1>
+          <p class="text-[11px] text-slate-500 truncate">פיצול חכם • P2P ישיר בין חברים</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btnOpenCloudSync" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition min-h-[40px]">
+          <i data-lucide="radio" class="w-4 h-4 text-emerald-600"></i>
+          <span id="p2pBadgeText">שיתוף P2P</span>
+        </button>
+        <button type="button" id="btnOpenAiSettings" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition min-h-[40px]">
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+          <span class="hidden sm:inline" id="aiModeBadgeText">OCR חכם</span>
+        </button>
+        <button type="button" id="btnOpenAddExpense" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition min-h-[40px]">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span>סרוק / הוסף</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Horizontal Group Switcher -->
+    <div class="lg:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar bg-slate-50/70">
+      <div id="mobileGroupsStrip" class="flex items-center gap-2 shrink-0"></div>
+      <button type="button" id="btnNewGroupMobile" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+        + קבוצה חדשה
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:block lg:col-span-4 space-y-4">
+      <section class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
+            <i data-lucide="luggage" class="w-4 h-4 text-emerald-600"></i>
+            <span>הקבוצות והטיולים שלי</span>
+          </h2>
+          <button type="button" id="btnNewGroup" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-xl transition">
+            + קבוצה חדשה
+          </button>
+        </div>
+        <div id="groupsList" class="space-y-2"></div>
+      </section>
+
+      <section class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
+            <i data-lucide="users" class="w-4 h-4 text-emerald-600"></i>
+            <span>משתתפים בקבוצה</span>
+          </h2>
+          <button type="button" id="btnManageMembers" class="text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-xl transition">
+            ניהול
+          </button>
+        </div>
+        <div id="membersChips" class="flex flex-wrap gap-2"></div>
+      </section>
+
+      <section class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+            <i data-lucide="arrow-left-right" class="w-4 h-4 text-emerald-600"></i>
+            <span>שערי המרה (בסיס: ₪ ILS)</span>
+          </h2>
+          <button type="button" id="btnEditRates" class="text-xs text-emerald-700 font-semibold hover:underline">עריכה</button>
+        </div>
+        <div id="ratesPreview" class="grid grid-cols-2 gap-2 text-xs text-slate-600"></div>
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+          <button type="button" id="btnCopySummary" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>סיכום לוואטסאפ</span>
+          </button>
+          <button type="button" id="btnExportCsv" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>CSV</span>
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Workspace -->
+    <section class="lg:col-span-8 space-y-4">
+      <!-- Summary Hero & Stat Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="summaryCards"></div>
+
+      <!-- Mobile Quick Actions Row -->
+      <div class="flex lg:hidden items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200/80 px-3 py-2 shadow-xs">
+        <button type="button" id="btnManageMembersMobile" class="text-xs font-semibold text-slate-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100">
+          <i data-lucide="users" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>משתתפים</span>
+        </button>
+        <button type="button" id="btnEditRatesMobile" class="text-xs font-semibold text-slate-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>שערי מטבע</span>
+        </button>
+        <button type="button" id="btnCopySummaryMobile" class="text-xs font-semibold text-emerald-700 flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>שתף סיכום</span>
+        </button>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <div class="hidden lg:flex bg-white rounded-2xl border border-slate-200/80 p-1.5 items-center gap-1 shadow-sm">
+        <button type="button" data-main-tab="expenses" class="main-tab-btn flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition tab-active">
+          הוצאות וחשבוניות
+        </button>
+        <button type="button" data-main-tab="balances" class="main-tab-btn flex-1 py-2 px-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          מי חייב למי (Settle Up)
+        </button>
+        <button type="button" data-main-tab="analytics" class="main-tab-btn flex-1 py-2 px-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          פילוח הוצאות
+        </button>
+        <button type="button" data-main-tab="history" class="main-tab-btn flex-1 py-2 px-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          יומן היסטוריה
+        </button>
+      </div>
+
+      <!-- Tab Panel: Expenses -->
+      <div id="panelExpenses" class="space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="relative flex-1 min-w-[180px]">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+            <input id="expenseSearch" type="text" placeholder="חיפוש הוצאה, מסעדה או משתתף..." class="w-full pr-9 pl-3 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs" />
+          </div>
+          <select id="categoryFilter" class="bg-white border border-slate-200 rounded-2xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs">
+            <option value="all">כל הקטגוריות</option>
+            <option value="food">אוכל ומסעדות</option>
+            <option value="transport">תחבורה ומוניות</option>
+            <option value="lodging">לינה ומלון</option>
+            <option value="shopping">קניות וסופר</option>
+            <option value="entertainment">בילויים ואטרקציות</option>
+            <option value="settlement">העברת סגירת חוב</option>
+          </select>
+        </div>
+        <div id="expensesList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Tab Panel: Balances & Settle Up -->
+      <div id="panelBalances" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="mb-3">
+            <h3 class="font-bold text-slate-900">הצעות העברה מינימליות (Simplify Debts)</h3>
+            <p class="text-xs text-slate-500">מצמצם את מספר ההעברות בין המשתתפים למינימום</p>
+          </div>
+          <div id="transfersList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+          <h3 class="font-bold text-slate-900 mb-3">מאזן אישי לכל משתתף</h3>
+          <div id="memberBalancesList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Tab Panel: Analytics -->
+      <div id="panelAnalytics" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">הוצאות לפי קטגוריה (₪)</h3>
+            <div class="relative h-64">
+              <canvas id="categoryChart"></canvas>
+            </div>
+          </div>
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">מי שילם וכמה (₪)</h3>
+            <div class="relative h-64">
+              <canvas id="payerChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Panel: History / Audit Log -->
+      <div id="panelHistory" class="hidden space-y-3">
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="mb-3">
+            <h3 class="font-bold text-slate-900 text-sm">יומן פעילות ושקיפות מלאה</h3>
+            <p class="text-xs text-slate-500">כל הוספה, מחיקה או סגירת חוב נשמרת בהיסטוריה של כל חברי הקבוצה</p>
+          </div>
+          <div id="historyLogList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (iOS App Style) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 px-2 py-1.5 flex items-center justify-around">
+    <button type="button" data-main-tab="expenses" class="mobile-tab-btn bottom-nav-active flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] text-slate-500">
+      <i data-lucide="receipt" class="w-5 h-5"></i>
+      <span>הוצאות</span>
+    </button>
+    <button type="button" data-main-tab="balances" class="mobile-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] text-slate-500">
+      <i data-lucide="scale" class="w-5 h-5"></i>
+      <span>מי חייב</span>
+    </button>
+    <button type="button" id="btnMobileFabAdd" class="w-12 h-12 -mt-6 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg flex items-center justify-center">
+      <i data-lucide="camera" class="w-6 h-6"></i>
+    </button>
+    <button type="button" data-main-tab="analytics" class="mobile-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] text-slate-500">
+      <i data-lucide="pie-chart" class="w-5 h-5"></i>
+      <span>פילוח</span>
+    </button>
+    <button type="button" data-main-tab="history" class="mobile-tab-btn flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] text-slate-500">
+      <i data-lucide="history" class="w-5 h-5"></i>
+      <span>היסטוריה</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Add Expense & AI Receipt Scanner -->
+  <div id="modalAddExpense" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i>
+          <h2 class="font-bold text-slate-900 text-base sm:text-lg">סריקת חשבונית והוספת הוצאה</h2>
+        </div>
+        <button type="button" id="btnCloseAddExpense" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-emerald-950 text-sm">שלב 1: צילום חשבונית (OCR אוטומטי)</h3>
+              <p class="text-xs text-emerald-800">צלמו או העלו חשבונית — הפריטים והמחירים יישלפו אוטומטית</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-demo-receipt="budapest_dinner" class="demo-receipt-btn px-2.5 py-1.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-xs font-medium transition">
+                דוגמה: בודפשט (HUF)
+              </button>
+              <button type="button" data-demo-receipt="supermarket" class="demo-receipt-btn px-2.5 py-1.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-xs font-medium transition">
+                דוגמה: סופר (₪)
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <label for="receiptFileInput" class="md:col-span-7 cursor-pointer border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-white rounded-2xl p-4 flex flex-col items-center justify-center text-center transition min-h-[130px]">
+              <i data-lucide="camera" class="w-8 h-8 text-emerald-600 mb-1.5"></i>
+              <span class="text-sm font-semibold text-slate-800">לחצו לצילום או העלאת חשבונית</span>
+              <span class="text-xs text-slate-500 mt-0.5">עובד ישירות מהמצלמה באייפון, באנדרואיד ובמחשב</span>
+              <input id="receiptFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+
+            <div class="md:col-span-5 bg-white border border-slate-200 rounded-2xl p-2 flex items-center justify-center relative overflow-hidden min-h-[130px]">
+              <img id="receiptPreviewImg" alt="תצוגה מקדימה של חשבונית" class="max-h-36 w-auto rounded-xl object-contain hidden" />
+              <div id="receiptEmptyPreview" class="text-xs text-slate-400 text-center px-2">
+                תצוגת החשבונית תופיע כאן
+              </div>
+              <div id="scannerOverlay" class="hidden absolute inset-0 bg-slate-900/65 flex flex-col items-center justify-center text-white p-3 text-center">
+                <div class="scanner-line"></div>
+                <span id="scannerStatusText" class="text-xs font-semibold z-10">מפענח חשבונית...</span>
+              </div>
+            </div>
+          </div>
+
+          <details class="text-xs text-slate-700">
+            <summary class="cursor-pointer font-medium text-emerald-800 hover:underline">או הדביקו טקסט מחשבונית לפענוח מהיר</summary>
+            <div class="mt-2 flex gap-2">
+              <textarea id="rawReceiptText" rows="2" placeholder="לדוגמה: גולאש 4200, בירה 1800, פיצה 3500" class="flex-1 rounded-xl border border-slate-300 p-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+              <button type="button" id="btnParseRawText" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shrink-0">פענח</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">שם ההוצאה / בית עסק</label>
+            <input id="expTitle" type="text" placeholder="למשל: ארוחת ערב ב-Menza" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">סכום כולל</label>
+            <input id="expAmount" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">מטבע</label>
+            <select id="expCurrency" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ILS">₪ שקל (ILS)</option>
+              <option value="HUF">Ft פורינט (HUF)</option>
+              <option value="EUR">€ אירו (EUR)</option>
+              <option value="USD">$ דולר (USD)</option>
+              <option value="GBP">£ ליש״ט (GBP)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">מי שילם?</label>
+            <select id="expPayer" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">קטגוריה</label>
+            <select id="expCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="food">אוכל ומסעדות</option>
+              <option value="transport">תחבורה ומוניות</option>
+              <option value="lodging">לינה ומלון</option>
+              <option value="shopping">קניות וסופר</option>
+              <option value="entertainment">בילויים ואטרקציות</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">תאריך</label>
+            <input id="expDate" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">טיפ / שירות (%)</label>
+            <input id="expTipPercent" type="number" min="0" max="100" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-slate-900 text-sm">שלב 2: אופן החלוקה</h3>
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1 flex-wrap">
+              <button type="button" data-split-mode="items" class="split-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-active">לפי פריטים</button>
+              <button type="button" data-split-mode="equal" class="split-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">שווה</button>
+              <button type="button" data-split-mode="exact" class="split-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">מדויק</button>
+              <button type="button" data-split-mode="percent" class="split-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">אחוזים</button>
+            </div>
+          </div>
+
+          <div id="splitItemsContainer" class="space-y-2.5">
+            <div id="receiptItemsList" class="space-y-2"></div>
+            <button type="button" id="btnAddManualItem" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>הוסף פריט ידנית</span>
+            </button>
+          </div>
+
+          <div id="splitEqualContainer" class="hidden space-y-2">
+            <p class="text-xs text-slate-500">בחרו מי משתתף בהוצאה הזו:</p>
+            <div id="equalMembersList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div id="splitExactContainer" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-500">הזינו סכום לכל משתתף:</span>
+              <span id="exactRemainingBadge" class="font-semibold"></span>
+            </div>
+            <div id="exactMembersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <div id="splitPercentContainer" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-500">הזינו אחוז לכל משתתף (סה״כ 100%):</span>
+              <span id="percentRemainingBadge" class="font-semibold"></span>
+            </div>
+            <div id="percentMembersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div class="text-xs font-semibold text-slate-700 mb-1.5">סיכום חלוקה נוכחי:</div>
+            <div id="liveSplitPreview" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <span id="convertedPreviewText" class="text-xs text-slate-500"></span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCancelAddExpense" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200 transition">ביטול</button>
+          <button type="button" id="btnSaveExpense" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">שמור הוצאה</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: P2P Live Sync & iPhone Install -->
+  <div id="modalCloudSync" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="radio" class="w-5 h-5 text-emerald-600"></i>
+          <span>שיתוף P2P ישיר (ללא ענן)</span>
+        </h2>
+        <button type="button" id="btnCloseCloudSync" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-bold text-emerald-950 text-xs sm:text-sm">חיבור ישיר ממכשיר למכשיר</div>
+          <span id="p2pStatusPill" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-800 font-semibold">לא מחובר</span>
+        </div>
+        <p class="text-xs text-emerald-900 leading-relaxed">
+          לחצו <strong>"צור חדר P2P"</strong> ושלחו את הקוד או הקישור לחברים. כל מי שמחובר מחזיק עותק של הקבוצה וההיסטוריה בזמן אמת — בלי שרת ובלי ענן.
+        </p>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btnStartP2PHost" class="flex-1 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            צור חדר P2P חדש
+          </button>
+          <button type="button" id="btnStopP2P" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+            נתק חיבור
+          </button>
+        </div>
+
+        <div id="p2pHostInfo" class="hidden bg-white border border-emerald-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-600">קוד החדר שלך:</span>
+            <div class="flex items-center gap-2">
+              <strong id="p2pRoomCodeDisplay" class="font-mono text-sm text-emerald-700" dir="ltr"></strong>
+              <button type="button" id="btnCopyRoomCode" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold">העתק קוד</button>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-500" id="p2pPeersCount">חברים מחוברים כרגע: 0</div>
+        </div>
+
+        <div class="pt-2 border-t border-emerald-200/70 space-y-1.5">
+          <label class="block text-xs font-semibold text-emerald-950">הצטרפות לחדר של חבר:</label>
+          <div class="flex gap-2">
+            <input id="p2pJoinRoomInput" type="text" placeholder="קוד חדר (למשל splitai-4821)" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs text-left font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+            <button type="button" id="btnJoinP2PRoom" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">הצטרף</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+        <div class="font-bold text-slate-900 text-xs sm:text-sm">קישור שיתוף לקבוצה</div>
+        <div class="flex gap-2">
+          <input id="shareLinkPreview" type="text" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-left text-slate-600" dir="ltr" />
+          <button type="button" id="btnCopyShareLink" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">העתק</button>
+        </div>
+      </div>
+
+      <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3.5 text-xs text-blue-950 space-y-1">
+        <div class="font-bold flex items-center gap-1.5">
+          <i data-lucide="smartphone" class="w-4 h-4 text-blue-600"></i>
+          <span>התקנה כאפליקציה באייפון (Safari)</span>
+        </div>
+        <p class="text-blue-900 leading-relaxed">
+          פתחו את הקישור ב-Safari באייפון, לחצו על כפתור השיתוף למטה ← <strong>"הוסף למסך הבית" (Add to Home Screen)</strong>, והאפליקציה תופיע עם אייקון במסך הבית במסך מלא.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: OCR / AI Settings -->
+  <div id="modalAiSettings" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i>
+          <span>הגדרות פענוח חשבוניות (OCR)</span>
+        </h2>
+        <button type="button" id="btnCloseAiSettings" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        האפליקציה מפענחת חשבוניות אוטומטית בדפדפן. אם תרצו פענוח משופר עם מנוע Google Gemini Vision, אפשר להדביק כאן מפתח API (לא חובה).
+      </p>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Google Gemini API Key (אופציונלי)</label>
+        <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" id="btnResetDemoData" class="text-xs text-rose-600 hover:underline font-medium">איפוס נתונים</button>
+        <div class="flex gap-2">
+          <button type="button" id="btnClearApiKey" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">נקה</button>
+          <button type="button" id="btnSaveAiSettings" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">שמור</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Generic Input Modal -->
+  <div id="modalGeneric" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="genericModalTitle" class="font-bold text-slate-900"></h2>
+        <button type="button" id="btnCloseGenericModal" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="genericModalBody" class="space-y-3"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="btnCancelGenericModal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100">ביטול</button>
+        <button type="button" id="btnConfirmGenericModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">שמור</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'splitai_p2p_state_v2';
+    const CURRENCY_SYMBOLS = { ILS: '₪', HUF: 'Ft', EUR: '€', USD: '$', GBP: '£' };
+    const CATEGORY_LABELS = {
+      food: 'אוכל ומסעדות',
+      transport: 'תחבורה ומוניות',
+      lodging: 'לינה ומלון',
+      shopping: 'קניות וסופר',
+      entertainment: 'בילויים ואטרקציות',
+      settlement: 'העברת סגירת חוב'
+    };
+
+    let p2pPeer = null;
+    let p2pConnections = [];
+    let p2pRoomId = '';
+    let p2pIsHost = false;
+
+    function createDefaultState() {
+      return {
+        geminiApiKey: '',
+        activeGroupId: 'grp_budapest',
+        ratesToILS: { ILS: 1, HUF: 0.01, EUR: 4.0, USD: 3.7, GBP: 4.7 },
+        groups: [
+          {
+            id: 'grp_budapest',
+            name: 'טיול לבודפשט 🇭🇺',
+            members: ['אני', 'דניאל', 'נועה', 'עומר'],
+            deletedExpenseIds: [],
+            activityLog: [
+              { id: 'log_1', timestamp: '2026-11-19T18:00:00.000Z', actor: 'אני', text: 'יצר/ה את הקבוצה "טיול לבודפשט 🇭🇺"' },
+              { id: 'log_2', timestamp: '2026-11-20T21:15:00.000Z', actor: 'אני', text: 'הוסיף/ה הוצאה: "ארוחת ערב במסעדת Menza" (34,800 Ft)' }
+            ],
+            expenses: [
+              {
+                id: 'exp_1',
+                title: 'ארוחת ערב במסעדת Menza',
+                amount: 34800,
+                currency: 'HUF',
+                payer: 'אני',
+                category: 'food',
+                date: '2026-11-20',
+                splitMode: 'items',
+                tipPercent: 10,
+                items: [
+                  { id: 'i1', name: 'מרק גולאש מסורתי x2', price: 7800, assignedTo: ['אני', 'דניאל'] },
+                  { id: 'i2', name: 'שניצל וינאי + תוספת', price: 6900, assignedTo: ['נועה'] },
+                  { id: 'i3', name: 'פסטה כמהין', price: 6200, assignedTo: ['עומר'] },
+                  { id: 'i4', name: 'בירות ושתייה לכולם', price: 10700, assignedTo: ['אני', 'דניאל', 'נועה', 'עומר'] }
+                ],
+                splits: { 'אני': 7233, 'דניאל': 7233, 'נועה': 10533, 'עומר': 9801 }
+              },
+              {
+                id: 'exp_2',
+                title: 'מונית משדה התעופה למלון',
+                amount: 11200,
+                currency: 'HUF',
+                payer: 'דניאל',
+                category: 'transport',
+                date: '2026-11-19',
+                splitMode: 'equal',
+                tipPercent: 0,
+                items: [],
+                splits: { 'אני': 2800, 'דניאל': 2800, 'נועה': 2800, 'עומר': 2800 }
+              },
+              {
+                id: 'exp_3',
+                title: 'מרחצאות סצ׳ני (כרטיסים)',
+                amount: 120,
+                currency: 'EUR',
+                payer: 'נועה',
+                category: 'entertainment',
+                date: '2026-11-21',
+                splitMode: 'equal',
+                tipPercent: 0,
+                items: [],
+                splits: { 'אני': 30, 'דניאל': 30, 'נועה': 30, 'עומר': 30 }
+              }
+            ]
+          },
+          {
+            id: 'grp_home',
+            name: 'דירה בתל אביב 🏠',
+            members: ['אני', 'רוני', 'גיא'],
+            deletedExpenseIds: [],
+            activityLog: [],
+            expenses: [
+              {
+                id: 'exp_4',
+                title: 'קניות שבועיות AM:PM',
+                amount: 360,
+                currency: 'ILS',
+                payer: 'רוני',
+                category: 'shopping',
+                date: '2026-12-01',
+                splitMode: 'equal',
+                tipPercent: 0,
+                items: [],
+                splits: { 'אני': 120, 'רוני': 120, 'גיא': 120 }
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let activeMainTab = 'expenses';
+    let categoryChartInstance = null;
+    let payerChartInstance = null;
+    let draftExpense = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.groups) && parsed.groups.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return createDefaultState();
+    }
+
+    function saveState(skipBroadcast = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (!skipBroadcast && p2pConnections.length > 0) {
+        broadcastP2PGroup();
+      }
+    }
+
+    function getActiveGroup() {
+      const grp = state.groups.find(g => g.id === state.activeGroupId) || state.groups[0];
+      if (!Array.isArray(grp.activityLog)) grp.activityLog = [];
+      if (!Array.isArray(grp.deletedExpenseIds)) grp.deletedExpenseIds = [];
+      return grp;
+    }
+
+    function logGroupActivity(group, actionText, actor = 'אני') {
+      if (!Array.isArray(group.activityLog)) group.activityLog = [];
+      group.activityLog.push({
+        id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        timestamp: new Date().toISOString(),
+        actor,
+        text: actionText
+      });
+    }
+
+    function mergeGroupState(localGrp, incomingGrp) {
+      if (!localGrp) return incomingGrp;
+      const deletedSet = new Set([
+        ...(localGrp.deletedExpenseIds || []),
+        ...(incomingGrp.deletedExpenseIds || [])
+      ]);
+
+      const expMap = new Map();
+      (localGrp.expenses || []).forEach(e => { if (!deletedSet.has(e.id)) expMap.set(e.id, e); });
+      (incomingGrp.expenses || []).forEach(e => { if (!deletedSet.has(e.id)) expMap.set(e.id, e); });
+
+      const logMap = new Map();
+      (localGrp.activityLog || []).forEach(l => logMap.set(l.id, l));
+      (incomingGrp.activityLog || []).forEach(l => logMap.set(l.id, l));
+      const mergedLog = Array.from(logMap.values()).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+
+      const mergedMembers = Array.from(new Set([...(localGrp.members || []), ...(incomingGrp.members || [])]));
+
+      return {
+        ...localGrp,
+        name: incomingGrp.name || localGrp.name,
+        members: mergedMembers,
+        expenses: Array.from(expMap.values()),
+        deletedExpenseIds: Array.from(deletedSet),
+        activityLog: mergedLog
+      };
+    }
+
+    // ---------- P2P WebRTC Sync (PeerJS) ----------
+    function broadcastP2PGroup() {
+      const group = getActiveGroup();
+      const payload = { type: 'SYNC_GROUP', group, ratesToILS: state.ratesToILS };
+      p2pConnections.forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (e) {}
+        }
+      });
+    }
+
+    function handleIncomingP2PData(data) {
+      if (!data || data.type !== 'SYNC_GROUP' || !data.group) return;
+      const idx = state.groups.findIndex(g => g.id === data.group.id);
+      if (idx >= 0) state.groups[idx] = mergeGroupState(state.groups[idx], data.group);
+      else state.groups.push(data.group);
+      state.activeGroupId = data.group.id;
+      if (data.ratesToILS) state.ratesToILS = data.ratesToILS;
+      saveState(true);
+      renderAll();
+      showToast('הקבוצה סונכרנה בזמן אמת מ-P2P!', 'info');
+    }
+
+    function registerP2PConnection(conn) {
+      p2pConnections.push(conn);
+      conn.on('open', () => {
+        refreshCloudModalUi();
+        renderBadges();
+        const group = getActiveGroup();
+        conn.send({ type: 'SYNC_GROUP', group, ratesToILS: state.ratesToILS });
+        showToast('חבר התחבר בחיבור P2P ישיר!');
+      });
+      conn.on('data', data => handleIncomingP2PData(data));
+      conn.on('close', () => {
+        p2pConnections = p2pConnections.filter(c => c !== conn);
+        refreshCloudModalUi();
+        renderBadges();
+      });
+    }
+
+    function startP2PHost() {
+      if (typeof Peer === 'undefined') {
+        showToast('ספריית P2P עדיין נטענת, נסו שוב בעוד רגע', 'error');
+        return;
+      }
+      stopP2P();
+      const code = 'splitai-' + Math.floor(1000 + Math.random() * 9000);
+      p2pIsHost = true;
+      p2pRoomId = code;
+      p2pPeer = new Peer(code);
+      p2pPeer.on('open', id => {
+        p2pRoomId = id;
+        refreshCloudModalUi();
+        renderBadges();
+        showToast(`חדר P2P פעיל: ${id}`);
+      });
+      p2pPeer.on('connection', conn => registerP2PConnection(conn));
+      p2pPeer.on('error', () => showToast('שגיאה בחיבור P2P — נסו שוב', 'error'));
+    }
+
+    function joinP2PRoom(targetRoomId) {
+      if (typeof Peer === 'undefined') {
+        showToast('ספריית P2P עדיין נטענת, נסו שוב בעוד רגע', 'error');
+        return;
+      }
+      const cleanId = targetRoomId.trim();
+      if (!cleanId) return showToast('נא להזין קוד חדר', 'error');
+      stopP2P();
+      p2pIsHost = false;
+      p2pRoomId = cleanId;
+      p2pPeer = new Peer();
+      p2pPeer.on('open', () => {
+        const conn = p2pPeer.connect(cleanId, { reliable: true });
+        registerP2PConnection(conn);
+      });
+      p2pPeer.on('error', () => showToast('לא נמצא חדר P2P עם הקוד הזה', 'error'));
+    }
+
+    function stopP2P() {
+      p2pConnections.forEach(c => { try { c.close(); } catch (e) {} });
+      p2pConnections = [];
+      if (p2pPeer) { try { p2pPeer.destroy(); } catch (e) {} }
+      p2pPeer = null;
+      p2pRoomId = '';
+      p2pIsHost = false;
+      refreshCloudModalUi();
+      renderBadges();
+    }
+
+    function buildShareUrl() {
+      const group = getActiveGroup();
+      const baseHref = window.location.href.split('#')[0].split('?')[0];
+      if (p2pRoomId) {
+        return `${baseHref}?room=${encodeURIComponent(p2pRoomId)}`;
+      }
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ group, ratesToILS: state.ratesToILS }))));
+      return `${baseHref}#share=${payload}`;
+    }
+
+    function hydrateFromUrlParams() {
+      try {
+        if (window.location.hash.startsWith('#share=')) {
+          const encoded = window.location.hash.slice(7);
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+          if (decoded && decoded.group) {
+            const exists = state.groups.findIndex(g => g.id === decoded.group.id);
+            if (exists >= 0) state.groups[exists] = mergeGroupState(state.groups[exists], decoded.group);
+            else state.groups.push(decoded.group);
+            state.activeGroupId = decoded.group.id;
+            if (decoded.ratesToILS) state.ratesToILS = decoded.ratesToILS;
+            saveState(true);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function toILS(amount, currency) {
+      return amount * (state.ratesToILS[currency] ?? 1);
+    }
+
+    function formatMoney(amount, currency = 'ILS') {
+      const sym = CURRENCY_SYMBOLS[currency] || currency;
+      const rounded = Math.round(amount * 100) / 100;
+      const str = rounded.toLocaleString('he-IL', { maximumFractionDigits: currency === 'HUF' ? 0 : 2 });
+      return currency === 'HUF' ? `${str} ${sym}` : `${sym}${str}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-slate-800 text-white'
+        : 'bg-emerald-600 text-white';
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium transition-all ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    // ---------- Balance & Debt Simplification ----------
+    function computeGroupBalances(group) {
+      const net = {};
+      group.members.forEach(m => { net[m] = 0; });
+      group.expenses.forEach(exp => {
+        const rate = state.ratesToILS[exp.currency] ?? 1;
+        const totalILS = exp.amount * rate;
+        if (net[exp.payer] === undefined) net[exp.payer] = 0;
+        net[exp.payer] += totalILS;
+        Object.entries(exp.splits || {}).forEach(([member, share]) => {
+          if (net[member] === undefined) net[member] = 0;
+          net[member] -= share * rate;
+        });
+      });
+      return net;
+    }
+
+    function simplifyDebts(netBalances) {
+      const debtors = [];
+      const creditors = [];
+      Object.entries(netBalances).forEach(([person, val]) => {
+        if (val < -0.5) debtors.push({ person, amount: -val });
+        else if (val > 0.5) creditors.push({ person, amount: val });
+      });
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const amt = Math.min(debtors[i].amount, creditors[j].amount);
+        if (amt > 0.5) {
+          transfers.push({
+            from: debtors[i].person,
+            to: creditors[j].person,
+            amountILS: Math.round(amt * 100) / 100
+          });
+        }
+        debtors[i].amount -= amt;
+        creditors[j].amount -= amt;
+        if (debtors[i].amount < 0.5) i++;
+        if (creditors[j].amount < 0.5) j++;
+      }
+      return transfers;
+    }
+
+    // ---------- Rendering ----------
+    function renderAll() {
+      const group = getActiveGroup();
+      renderBadges();
+      renderGroupsList();
+      renderMembersChips(group);
+      renderRatesPreview();
+      renderSummaryCards(group);
+      renderExpensesList(group);
+      renderBalancesPanel(group);
+      renderHistoryPanel(group);
+      if (activeMainTab === 'analytics') renderCharts(group);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBadges() {
+      const aiBadge = document.getElementById('aiModeBadgeText');
+      if (aiBadge) aiBadge.textContent = state.geminiApiKey ? 'Gemini OCR' : 'OCR חכם';
+      const p2pBadge = document.getElementById('p2pBadgeText');
+      if (p2pBadge) {
+        p2pBadge.textContent = p2pRoomId
+          ? `P2P חי (${p2pConnections.length})`
+          : 'שיתוף P2P';
+      }
+    }
+
+    function renderGroupsList() {
+      const desktopList = document.getElementById('groupsList');
+      const mobileStrip = document.getElementById('mobileGroupsStrip');
+      desktopList.innerHTML = '';
+      mobileStrip.innerHTML = '';
+
+      state.groups.forEach(grp => {
+        const isActive = grp.id === state.activeGroupId;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-right px-3 py-2.5 rounded-2xl border transition flex items-center justify-between gap-2 ${
+          isActive ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+        }`;
+        btn.innerHTML = `
+          <span class="truncate text-sm">${escapeHtml(grp.name)}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full ${isActive ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-100 text-slate-500'}">${grp.members.length}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.activeGroupId = grp.id;
+          saveState();
+          renderAll();
+        });
+        desktopList.appendChild(btn);
+
+        const mBtn = document.createElement('button');
+        mBtn.type = 'button';
+        mBtn.className = `px-3 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+          isActive ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700'
+        }`;
+        mBtn.textContent = grp.name;
+        mBtn.addEventListener('click', () => {
+          state.activeGroupId = grp.id;
+          saveState();
+          renderAll();
+        });
+        mobileStrip.appendChild(mBtn);
+      });
+    }
+
+    function renderMembersChips(group) {
+      const container = document.getElementById('membersChips');
+      container.innerHTML = '';
+      group.members.forEach(m => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-800';
+        chip.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${escapeHtml(m)}`;
+        container.appendChild(chip);
+      });
+    }
+
+    function renderRatesPreview() {
+      const el = document.getElementById('ratesPreview');
+      el.innerHTML = Object.entries(state.ratesToILS)
+        .filter(([cur]) => cur !== 'ILS')
+        .map(([cur, rate]) => `<div class="bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 flex justify-between"><span>1 ${cur}</span><strong>${rate} ₪</strong></div>`)
+        .join('');
+    }
+
+    function renderSummaryCards(group) {
+      const net = computeGroupBalances(group);
+      const myBalance = net['אני'] || 0;
+      const totalSpentILS = group.expenses
+        .filter(e => e.category !== 'settlement')
+        .reduce((acc, e) => acc + toILS(e.amount, e.currency), 0);
+      const transfers = simplifyDebts(net);
+
+      const container = document.getElementById('summaryCards');
+      const balLabel = myBalance > 0.5 ? 'מגיע לך לקבל' : myBalance < -0.5 ? 'עליך להחזיר' : 'אתה מאוזן';
+      const heroGrad = myBalance >= -0.5
+        ? 'from-emerald-600 to-teal-700'
+        : 'from-rose-600 to-pink-700';
+
+      container.innerHTML = `
+        <div class="col-span-2 sm:col-span-1 bg-gradient-to-br ${heroGrad} text-white rounded-3xl p-4 shadow-md">
+          <div class="text-xs text-white/85 font-medium">${balLabel}</div>
+          <div class="text-2xl font-extrabold mt-1 tracking-tight">${formatMoney(Math.abs(myBalance), 'ILS')}</div>
+        </div>
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">סה״כ בקבוצה</div>
+          <div class="text-xl sm:text-2xl font-extrabold mt-1 text-slate-900">${formatMoney(totalSpentILS, 'ILS')}</div>
+        </div>
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">העברות לסגירה</div>
+          <div class="text-xl sm:text-2xl font-extrabold mt-1 text-slate-900">${transfers.length}</div>
+        </div>
+      `;
+    }
+
+    function renderExpensesList(group) {
+      const list = document.getElementById('expensesList');
+      const query = document.getElementById('expenseSearch').value.trim().toLowerCase();
+      const catFilter = document.getElementById('categoryFilter').value;
+
+      const filtered = group.expenses.filter(exp => {
+        if (catFilter !== 'all' && exp.category !== catFilter) return false;
+        if (!query) return true;
+        return exp.title.toLowerCase().includes(query) || exp.payer.toLowerCase().includes(query);
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
+            אין הוצאות תואמות. לחצו על כפתור המצלמה כדי לסרוק חשבונית!
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      filtered.slice().reverse().forEach(exp => {
+        const ilsVal = toILS(exp.amount, exp.currency);
+        const myShare = (exp.splits && exp.splits['אני']) ? exp.splits['אני'] : 0;
+        const myShareILS = toILS(myShare, exp.currency);
+        const iPaid = exp.payer === 'אני';
+        const badgeText = exp.category === 'settlement'
+          ? 'העברת סגירה'
+          : iPaid
+          ? `מגיע לך ${formatMoney(ilsVal - myShareILS, 'ILS')}`
+          : myShareILS > 0
+          ? `חלקך: ${formatMoney(myShareILS, 'ILS')}`
+          : 'לא השתתפת';
+        const badgeClass = exp.category === 'settlement'
+          ? 'bg-slate-100 text-slate-700'
+          : iPaid
+          ? 'bg-emerald-50 text-emerald-700'
+          : myShareILS > 0
+          ? 'bg-rose-50 text-rose-700'
+          : 'bg-slate-100 text-slate-500';
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm hover:border-slate-300 transition space-y-2';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(exp.title)}</h4>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${CATEGORY_LABELS[exp.category] || exp.category}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                שולם ע״י <strong class="text-slate-700">${escapeHtml(exp.payer)}</strong> • ${exp.date}
+                ${exp.items && exp.items.length ? ` • ${exp.items.length} פריטים` : ''}
+              </p>
+            </div>
+            <div class="text-left shrink-0">
+              <div class="font-extrabold text-slate-900 text-sm sm:text-base">${formatMoney(exp.amount, exp.currency)}</div>
+              ${exp.currency !== 'ILS' ? `<div class="text-[11px] text-slate-400">≈ ${formatMoney(ilsVal, 'ILS')}</div>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-xl ${badgeClass}">${badgeText}</span>
+            <button type="button" data-delete-exp="${exp.id}" class="text-xs text-slate-400 hover:text-rose-600 inline-flex items-center gap-1 transition p-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>מחק</span>
+            </button>
+          </div>
+        `;
+        card.querySelector('[data-delete-exp]').addEventListener('click', () => {
+          if (!Array.isArray(group.deletedExpenseIds)) group.deletedExpenseIds = [];
+          group.deletedExpenseIds.push(exp.id);
+          group.expenses = group.expenses.filter(e => e.id !== exp.id);
+          logGroupActivity(group, `מחק/ה הוצאה: "${exp.title}" (${formatMoney(exp.amount, exp.currency)})`);
+          saveState();
+          renderAll();
+          showToast('ההוצאה נמחקה ונרשמה בהיסטוריה', 'info');
+        });
+        list.appendChild(card);
+      });
+    }
+
+    function renderBalancesPanel(group) {
+      const net = computeGroupBalances(group);
+      const transfers = simplifyDebts(net);
+      const transfersEl = document.getElementById('transfersList');
+
+      if (transfers.length === 0) {
+        transfersEl.innerHTML = `<div class="text-sm text-emerald-700 bg-emerald-50 rounded-2xl p-4 text-center font-medium">כולם מאוזנים! אין חובות פתוחים בקבוצה 🎉</div>`;
+      } else {
+        transfersEl.innerHTML = '';
+        transfers.forEach(t => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/70';
+          row.innerHTML = `
+            <div class="text-sm">
+              <strong class="text-rose-700">${escapeHtml(t.from)}</strong>
+              <span class="text-slate-500 mx-1">מעביר/ה ל</span>
+              <strong class="text-emerald-700">${escapeHtml(t.to)}</strong>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="font-extrabold text-slate-900">${formatMoney(t.amountILS, 'ILS')}</span>
+              <button type="button" class="settle-btn px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">שולם</button>
+            </div>
+          `;
+          row.querySelector('.settle-btn').addEventListener('click', () => {
+            group.expenses.push({
+              id: 'exp_' + Date.now(),
+              title: `סגירת חוב: ${t.from} → ${t.to}`,
+              amount: t.amountILS,
+              currency: 'ILS',
+              payer: t.from,
+              category: 'settlement',
+              date: new Date().toISOString().slice(0, 10),
+              splitMode: 'exact',
+              tipPercent: 0,
+              items: [],
+              splits: { [t.to]: t.amountILS }
+            });
+            logGroupActivity(group, `סימן/ה העברת סגירת חוב: ${t.from} → ${t.to} (${formatMoney(t.amountILS, 'ILS')})`, t.from);
+            saveState();
+            renderAll();
+            showToast(`נרשמה העברה מ${t.from} ל${t.to}`);
+          });
+          transfersEl.appendChild(row);
+        });
+      }
+
+      const memEl = document.getElementById('memberBalancesList');
+      memEl.innerHTML = Object.entries(net).map(([person, val]) => {
+        const cls = val > 0.5 ? 'text-emerald-700' : val < -0.5 ? 'text-rose-600' : 'text-slate-500';
+        const txt = val > 0.5 ? `זכאי/ת ל-${formatMoney(val, 'ILS')}` : val < -0.5 ? `חייב/ת ${formatMoney(-val, 'ILS')}` : 'מאוזן';
+        return `
+          <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-sm">
+            <span class="font-semibold text-slate-800">${escapeHtml(person)}</span>
+            <span class="font-bold ${cls}">${txt}</span>
+          </div>`;
+      }).join('');
+    }
+
+    function renderHistoryPanel(group) {
+      const container = document.getElementById('historyLogList');
+      if (!container) return;
+      const logs = (group.activityLog || []).slice().reverse();
+      if (logs.length === 0) {
+        container.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">עדיין אין פעולות מתועדות בקבוצה זו.</div>';
+        return;
+      }
+      container.innerHTML = logs.map(l => {
+        const dt = new Date(l.timestamp);
+        const timeStr = isNaN(dt.getTime()) ? '' : dt.toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
+        return `
+          <div class="flex items-start justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+            <div>
+              <strong class="text-slate-800">${escapeHtml(l.actor)}</strong>:
+              <span class="text-slate-700">${escapeHtml(l.text)}</span>
+            </div>
+            <span class="text-[11px] text-slate-400 shrink-0">${timeStr}</span>
+          </div>`;
+      }).join('');
+    }
+
+    function renderCharts(group) {
+      const catTotals = {};
+      const payerTotals = {};
+      group.expenses.filter(e => e.category !== 'settlement').forEach(e => {
+        const val = toILS(e.amount, e.currency);
+        const catName = CATEGORY_LABELS[e.category] || e.category;
+        catTotals[catName] = (catTotals[catName] || 0) + val;
+        payerTotals[e.payer] = (payerTotals[e.payer] || 0) + val;
+      });
+
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      if (payerChartInstance) payerChartInstance.destroy();
+
+      const catCtx = document.getElementById('categoryChart').getContext('2d');
+      categoryChartInstance = new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(catTotals),
+          datasets: [{
+            data: Object.values(catTotals).map(v => Math.round(v)),
+            backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      const payCtx = document.getElementById('payerChart').getContext('2d');
+      payerChartInstance = new Chart(payCtx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(payerTotals),
+          datasets: [{
+            label: 'שולם (₪)',
+            data: Object.values(payerTotals).map(v => Math.round(v)),
+            backgroundColor: '#059669',
+            borderRadius: 10
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // ---------- Add Expense & OCR ----------
+    function openAddExpenseModal() {
+      const group = getActiveGroup();
+      draftExpense = {
+        title: '',
+        amount: 0,
+        currency: group.id === 'grp_budapest' ? 'HUF' : 'ILS',
+        payer: group.members[0] || 'אני',
+        category: 'food',
+        date: new Date().toISOString().slice(0, 10),
+        tipPercent: 0,
+        splitMode: 'items',
+        items: [{ id: 'item_1', name: 'פריט 1', price: 0, assignedTo: [...group.members] }],
+        equalMembers: [...group.members],
+        exactAmounts: {},
+        percentAmounts: {}
+      };
+      const equalSharePct = Math.floor(100 / group.members.length);
+      group.members.forEach((m, idx) => {
+        draftExpense.exactAmounts[m] = 0;
+        draftExpense.percentAmounts[m] = idx === 0 ? 100 - equalSharePct * (group.members.length - 1) : equalSharePct;
+      });
+
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expCurrency').value = draftExpense.currency;
+      document.getElementById('expCategory').value = draftExpense.category;
+      document.getElementById('expDate').value = draftExpense.date;
+      document.getElementById('expTipPercent').value = '0';
+      document.getElementById('rawReceiptText').value = '';
+
+      const payerSelect = document.getElementById('expPayer');
+      payerSelect.innerHTML = group.members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      payerSelect.value = draftExpense.payer;
+
+      document.getElementById('receiptPreviewImg').classList.add('hidden');
+      document.getElementById('receiptEmptyPreview').classList.remove('hidden');
+
+      setSplitMode('items');
+      document.getElementById('modalAddExpense').classList.remove('hidden');
+      document.getElementById('modalAddExpense').classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAddExpenseModal() {
+      document.getElementById('modalAddExpense').classList.add('hidden');
+      document.getElementById('modalAddExpense').classList.remove('flex');
+    }
+
+    function setSplitMode(mode) {
+      draftExpense.splitMode = mode;
+      document.querySelectorAll('.split-mode-btn').forEach(btn => {
+        const active = btn.dataset.splitMode === mode;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+      document.getElementById('splitItemsContainer').classList.toggle('hidden', mode !== 'items');
+      document.getElementById('splitEqualContainer').classList.toggle('hidden', mode !== 'equal');
+      document.getElementById('splitExactContainer').classList.toggle('hidden', mode !== 'exact');
+      document.getElementById('splitPercentContainer').classList.toggle('hidden', mode !== 'percent');
+      renderSplitModeBody();
+    }
+
+    function renderSplitModeBody() {
+      const group = getActiveGroup();
+      const mode = draftExpense.splitMode;
+
+      if (mode === 'items') {
+        const container = document.getElementById('receiptItemsList');
+        container.innerHTML = '';
+        draftExpense.items.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-2xl border border-slate-200 bg-white space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <input type="text" value="${escapeHtml(item.name)}" placeholder="שם פריט" class="item-name-input flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+              <input type="number" step="0.01" value="${item.price}" placeholder="מחיר" class="item-price-input w-24 px-2.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+              <button type="button" class="remove-item-btn p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-slate-400 ml-1">מי חלק?</span>
+              ${group.members.map(m => {
+                const selected = item.assignedTo.includes(m);
+                return `<button type="button" data-member="${escapeHtml(m)}" class="member-toggle px-2.5 py-1 rounded-full border text-[11px] transition ${selected ? 'chip-selected' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">${escapeHtml(m)}</button>`;
+              }).join('')}
+            </div>
+          `;
+          row.querySelector('.item-name-input').addEventListener('input', e => { item.name = e.target.value; });
+          row.querySelector('.item-price-input').addEventListener('input', e => {
+            item.price = parseFloat(e.target.value) || 0;
+            syncAmountFromItems();
+            updateLiveSplitPreview();
+          });
+          row.querySelector('.remove-item-btn').addEventListener('click', () => {
+            draftExpense.items.splice(idx, 1);
+            syncAmountFromItems();
+            renderSplitModeBody();
+          });
+          row.querySelectorAll('.member-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const m = btn.dataset.member;
+              if (item.assignedTo.includes(m)) item.assignedTo = item.assignedTo.filter(x => x !== m);
+              else item.assignedTo.push(m);
+              renderSplitModeBody();
+            });
+          });
+          container.appendChild(row);
+        });
+      } else if (mode === 'equal') {
+        const container = document.getElementById('equalMembersList');
+        container.innerHTML = '';
+        group.members.forEach(m => {
+          const selected = draftExpense.equalMembers.includes(m);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-3 py-1.5 rounded-full border text-xs transition ${selected ? 'chip-selected' : 'border-slate-200 text-slate-600'}`;
+          btn.textContent = m;
+          btn.addEventListener('click', () => {
+            if (draftExpense.equalMembers.includes(m)) draftExpense.equalMembers = draftExpense.equalMembers.filter(x => x !== m);
+            else draftExpense.equalMembers.push(m);
+            renderSplitModeBody();
+          });
+          container.appendChild(btn);
+        });
+      } else if (mode === 'exact') {
+        const container = document.getElementById('exactMembersList');
+        container.innerHTML = '';
+        group.members.forEach(m => {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2';
+          wrap.innerHTML = `
+            <span class="text-xs font-medium text-slate-700">${escapeHtml(m)}</span>
+            <input type="number" step="0.01" value="${draftExpense.exactAmounts[m] || 0}" class="w-24 px-2 py-1 rounded-lg border border-slate-200 text-xs text-left" />
+          `;
+          wrap.querySelector('input').addEventListener('input', e => {
+            draftExpense.exactAmounts[m] = parseFloat(e.target.value) || 0;
+            updateLiveSplitPreview();
+          });
+          container.appendChild(wrap);
+        });
+      } else if (mode === 'percent') {
+        const container = document.getElementById('percentMembersList');
+        container.innerHTML = '';
+        group.members.forEach(m => {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2';
+          wrap.innerHTML = `
+            <span class="text-xs font-medium text-slate-700">${escapeHtml(m)}</span>
+            <div class="flex items-center gap-1">
+              <input type="number" step="1" min="0" max="100" value="${draftExpense.percentAmounts[m] || 0}" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs text-left" />
+              <span class="text-xs text-slate-400">%</span>
+            </div>
+          `;
+          wrap.querySelector('input').addEventListener('input', e => {
+            draftExpense.percentAmounts[m] = parseFloat(e.target.value) || 0;
+            updateLiveSplitPreview();
+          });
+          container.appendChild(wrap);
+        });
+      }
+      updateLiveSplitPreview();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function syncAmountFromItems() {
+      if (draftExpense.splitMode !== 'items') return;
+      const itemsSum = draftExpense.items.reduce((s, it) => s + (parseFloat(it.price) || 0), 0);
+      const tipPct = parseFloat(document.getElementById('expTipPercent').value) || 0;
+      const total = Math.round(itemsSum * (1 + tipPct / 100) * 100) / 100;
+      document.getElementById('expAmount').value = total;
+      draftExpense.amount = total;
+    }
+
+    function computeDraftSplits() {
+      const group = getActiveGroup();
+      const total = parseFloat(document.getElementById('expAmount').value) || 0;
+      const tipPct = parseFloat(document.getElementById('expTipPercent').value) || 0;
+      const splits = {};
+      group.members.forEach(m => { splits[m] = 0; });
+
+      if (draftExpense.splitMode === 'items') {
+        draftExpense.items.forEach(item => {
+          const priceWithTip = (parseFloat(item.price) || 0) * (1 + tipPct / 100);
+          const targets = item.assignedTo.length ? item.assignedTo : group.members;
+          const share = priceWithTip / targets.length;
+          targets.forEach(m => { splits[m] = (splits[m] || 0) + share; });
+        });
+      } else if (draftExpense.splitMode === 'equal') {
+        const targets = draftExpense.equalMembers.length ? draftExpense.equalMembers : group.members;
+        const share = total / targets.length;
+        targets.forEach(m => { splits[m] = share; });
+      } else if (draftExpense.splitMode === 'exact') {
+        group.members.forEach(m => { splits[m] = draftExpense.exactAmounts[m] || 0; });
+      } else if (draftExpense.splitMode === 'percent') {
+        group.members.forEach(m => { splits[m] = total * ((draftExpense.percentAmounts[m] || 0) / 100); });
+      }
+      return splits;
+    }
+
+    function updateLiveSplitPreview() {
+      const total = parseFloat(document.getElementById('expAmount').value) || 0;
+      const currency = document.getElementById('expCurrency').value;
+      const splits = computeDraftSplits();
+
+      document.getElementById('liveSplitPreview').innerHTML = Object.entries(splits)
+        .filter(([, v]) => v > 0.01)
+        .map(([m, v]) => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200">${escapeHtml(m)}: <strong>${formatMoney(v, currency)}</strong></span>`)
+        .join('') || '<span class="text-slate-400">הזינו סכום או פריטים כדי לראות חלוקה</span>';
+
+      document.getElementById('convertedPreviewText').textContent = currency !== 'ILS' && total > 0
+        ? `שווה ערך לכ-${formatMoney(toILS(total, currency), 'ILS')}`
+        : '';
+
+      if (draftExpense.splitMode === 'exact') {
+        const sum = Object.values(draftExpense.exactAmounts).reduce((a, b) => a + b, 0);
+        const diff = Math.round((total - sum) * 100) / 100;
+        const badge = document.getElementById('exactRemainingBadge');
+        badge.textContent = diff === 0 ? 'מאוזן ✓' : `נותר לחלוקה: ${formatMoney(diff, currency)}`;
+        badge.className = `font-semibold ${diff === 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      }
+      if (draftExpense.splitMode === 'percent') {
+        const sum = Object.values(draftExpense.percentAmounts).reduce((a, b) => a + b, 0);
+        const badge = document.getElementById('percentRemainingBadge');
+        badge.textContent = sum === 100 ? '100% ✓' : `סה״כ: ${sum}%`;
+        badge.className = `font-semibold ${sum === 100 ? 'text-emerald-600' : 'text-rose-600'}`;
+      }
+    }
+
+    async function handleReceiptImage(file) {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target.result;
+        const imgEl = document.getElementById('receiptPreviewImg');
+        imgEl.src = dataUrl;
+        imgEl.classList.remove('hidden');
+        document.getElementById('receiptEmptyPreview').classList.add('hidden');
+        await runAiReceiptPipeline(dataUrl, file.type || 'image/jpeg');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runAiReceiptPipeline(dataUrl, mimeType) {
+      const overlay = document.getElementById('scannerOverlay');
+      const statusText = document.getElementById('scannerStatusText');
+      overlay.classList.remove('hidden');
+
+      try {
+        if (state.geminiApiKey) {
+          statusText.textContent = 'מנתח חשבונית עם Google Gemini...';
+          const parsed = await parseWithGeminiVision(dataUrl, mimeType, state.geminiApiKey);
+          applyParsedReceipt(parsed);
+          showToast('החשבונית פוענחה בהצלחה!');
+          return;
+        }
+        statusText.textContent = 'מריץ פענוח OCR בדפדפן...';
+        const { data: { text } } = await Tesseract.recognize(dataUrl, 'eng+heb', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              statusText.textContent = `מפענח טקסט (${Math.round(m.progress * 100)}%)...`;
+            }
+          }
+        });
+        const parsed = parseReceiptTextHeuristics(text);
+        showToast(parsed.items.length ? `זוהו ${parsed.items.length} פריטים!` : 'טקסט זוהה חלקית — אפשר לערוך ידנית', parsed.items.length ? 'success' : 'info');
+        applyParsedReceipt(parsed);
+      } catch (err) {
+        showToast('שגיאה בפענוח — אפשר לערוך ידנית או להדביק טקסט', 'error');
+      } finally {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    async function parseWithGeminiVision(dataUrl, mimeType, apiKey) {
+      const base64Data = dataUrl.split(',')[1];
+      const prompt = `Extract receipt details into strict JSON with keys: "merchant": string, "currency": one of ["ILS","HUF","EUR","USD","GBP"], "tipPercent": number, "category": one of ["food","transport","lodging","shopping","entertainment"], "items": array of {"name": string, "price": number}. Return ONLY valid JSON.`;
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }] })
+      });
+      if (!resp.ok) throw new Error('Gemini API error');
+      const json = await resp.json();
+      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      return JSON.parse(rawText.replace(/```json|```/g, '').trim());
+    }
+
+    function parseReceiptTextHeuristics(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const items = [];
+      let currency = 'ILS';
+      if (/HUF|Ft|Budapest|Forint/i.test(text)) currency = 'HUF';
+      else if (/EUR|€/i.test(text)) currency = 'EUR';
+      else if (/USD|\$/i.test(text)) currency = 'USD';
+
+      const ignoreWords = /total|sum|subtotal|tax|vat|tip|service|change|cash|card|סה״כ|לתשלום|מע״מ|עודף|אשראי/i;
+      lines.forEach((line, i) => {
+        if (ignoreWords.test(line)) return;
+        const match = line.match(/^(.*?)[\s:]+(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:₪|Ft|HUF|EUR|€|\$)?$/i);
+        if (match) {
+          const name = match[1].replace(/[.,\-_*]+$/, '').trim();
+          const price = parseFloat(match[2].replace(',', '.'));
+          if (name.length >= 2 && price > 0) items.push({ id: 'ocr_' + i, name, price });
+        }
+      });
+      const merchant = lines[0] && lines[0].length < 40 ? lines[0] : 'חשבונית סרוקה';
+      return { merchant, currency, tipPercent: 0, category: 'food', items };
+    }
+
+    function applyParsedReceipt(parsed) {
+      const group = getActiveGroup();
+      if (parsed.merchant) document.getElementById('expTitle').value = parsed.merchant;
+      if (parsed.currency && CURRENCY_SYMBOLS[parsed.currency]) document.getElementById('expCurrency').value = parsed.currency;
+      if (parsed.category) document.getElementById('expCategory').value = parsed.category;
+      if (typeof parsed.tipPercent === 'number') document.getElementById('expTipPercent').value = parsed.tipPercent;
+      if (parsed.items && parsed.items.length > 0) {
+        draftExpense.items = parsed.items.map((it, idx) => ({
+          id: 'p_' + Date.now() + '_' + idx,
+          name: it.name,
+          price: it.price,
+          assignedTo: [...group.members]
+        }));
+      }
+      setSplitMode('items');
+      syncAmountFromItems();
+      updateLiveSplitPreview();
+    }
+
+    function generateDemoReceiptImage(type) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 420;
+      canvas.height = 520;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#1e293b';
+      const lines = type === 'budapest_dinner'
+        ? ['PAPRIKA VENDÉGLŐ BUDAPEST', '-------------------------', 'Goulash Soup x2      7600', 'Chicken Paprikash    5400', 'Langos Classic       3200', 'Soproni Beer x4      5200', '-------------------------', 'Service 10%          2140', 'TOTAL HUF           23540']
+        : ['SHUFERSAL TEL AVIV', '-------------------------', 'Milk & Cheese          42', 'Fresh Bread & Pastries 38', 'Wine & Snacks         115', 'Fruits & Veggies       65', '-------------------------', 'TOTAL ILS             260'];
+      lines.forEach((l, idx) => {
+        ctx.font = idx === 0 || idx === lines.length - 1 ? 'bold 18px monospace' : '15px monospace';
+        ctx.fillText(l, 24, 48 + idx * 42);
+      });
+      return canvas.toDataURL('image/png');
+    }
+
+    // ---------- Modals & Actions ----------
+    let genericConfirmHandler = null;
+    function openGenericModal(title, bodyHtml, onConfirm) {
+      document.getElementById('genericModalTitle').textContent = title;
+      document.getElementById('genericModalBody').innerHTML = bodyHtml;
+      genericConfirmHandler = onConfirm;
+      document.getElementById('modalGeneric').classList.remove('hidden');
+      document.getElementById('modalGeneric').classList.add('flex');
+    }
+    function closeGenericModal() {
+      document.getElementById('modalGeneric').classList.add('hidden');
+      document.getElementById('modalGeneric').classList.remove('flex');
+      genericConfirmHandler = null;
+    }
+
+    function refreshCloudModalUi() {
+      const hasP2P = Boolean(p2pRoomId);
+      const pill = document.getElementById('p2pStatusPill');
+      if (pill) {
+        pill.textContent = hasP2P
+          ? (p2pIsHost ? `מארח (${p2pConnections.length} מחוברים)` : `מחובר לחדר ${p2pRoomId}`)
+          : 'לא מחובר';
+      }
+      document.getElementById('p2pHostInfo').classList.toggle('hidden', !(hasP2P && p2pIsHost));
+      document.getElementById('btnStopP2P').classList.toggle('hidden', !hasP2P);
+      document.getElementById('p2pRoomCodeDisplay').textContent = p2pRoomId || '';
+      document.getElementById('p2pPeersCount').textContent = `חברים מחוברים כרגע: ${p2pConnections.length}`;
+      document.getElementById('shareLinkPreview').value = buildShareUrl();
+    }
+
+    function switchMainTab(tabName) {
+      activeMainTab = tabName;
+      document.querySelectorAll('.main-tab-btn').forEach(b => {
+        const act = b.dataset.mainTab === activeMainTab;
+        b.classList.toggle('tab-active', act);
+        b.classList.toggle('text-slate-600', !act);
+      });
+      document.querySelectorAll('.mobile-tab-btn').forEach(b => {
+        const act = b.dataset.mainTab === activeMainTab;
+        b.classList.toggle('bottom-nav-active', act);
+        b.classList.toggle('text-slate-500', !act);
+      });
+      document.getElementById('panelExpenses').classList.toggle('hidden', activeMainTab !== 'expenses');
+      document.getElementById('panelBalances').classList.toggle('hidden', activeMainTab !== 'balances');
+      document.getElementById('panelAnalytics').classList.toggle('hidden', activeMainTab !== 'analytics');
+      document.getElementById('panelHistory').classList.toggle('hidden', activeMainTab !== 'history');
+      if (activeMainTab === 'analytics') renderCharts(getActiveGroup());
+    }
+
+    function openNewGroupModal() {
+      openGenericModal('קבוצה / טיול חדש', `
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">שם הקבוצה</label>
+          <input id="newGrpName" type="text" placeholder="למשל: סקי בבולגריה" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">משתתפים (מופרדים בפסיק)</label>
+          <input id="newGrpMembers" type="text" value="אני, חבר 1, חבר 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 pt-1 cursor-pointer">
+          <input id="newGrpAutoP2P" type="checkbox" checked class="rounded text-emerald-600 focus:ring-emerald-500" />
+          <span>הפעל שיתוף P2P חי לקבוצה מיד ביצירה</span>
+        </label>
+      `, () => {
+        const name = document.getElementById('newGrpName').value.trim();
+        const members = document.getElementById('newGrpMembers').value.split(',').map(s => s.trim()).filter(Boolean);
+        const autoP2P = document.getElementById('newGrpAutoP2P').checked;
+        if (!name || members.length < 2) return showToast('נא להזין שם ולפחות 2 משתתפים', 'error');
+        const id = 'grp_' + Date.now();
+        state.groups.push({
+          id, name, members, expenses: [], deletedExpenseIds: [],
+          activityLog: [{ id: 'log_' + Date.now(), timestamp: new Date().toISOString(), actor: 'אני', text: `יצר/ה את הקבוצה "${name}"` }]
+        });
+        state.activeGroupId = id;
+        saveState();
+        renderAll();
+        closeGenericModal();
+        if (autoP2P) startP2PHost();
+        else showToast('הקבוצה נוצרה!');
+      });
+    }
+
+    function openManageMembersModal() {
+      const group = getActiveGroup();
+      openGenericModal(`משתתפים ב-${group.name}`, `
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">עריכת שמות (מופרדים בפסיק)</label>
+          <input id="editMembersInput" type="text" value="${escapeHtml(group.members.join(', '))}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+      `, () => {
+        const updated = document.getElementById('editMembersInput').value.split(',').map(s => s.trim()).filter(Boolean);
+        if (updated.length < 1) return showToast('חייב להיות לפחות משתתף אחד', 'error');
+        group.members = updated;
+        logGroupActivity(group, `עדכן/ה את רשימת המשתתפים: ${updated.join(', ')}`);
+        saveState();
+        renderAll();
+        closeGenericModal();
+        showToast('רשימת המשתתפים עודכנה');
+      });
+    }
+
+    function openEditRatesModal() {
+      openGenericModal('עדכון שערי המרה לשקל (₪)', `
+        <div class="grid grid-cols-2 gap-3">
+          ${Object.entries(state.ratesToILS).filter(([c]) => c !== 'ILS').map(([c, r]) => `
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">1 ${c} = ? ₪</label>
+              <input data-rate-cur="${c}" type="number" step="0.001" value="${r}" class="rate-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          `).join('')}
+        </div>
+      `, () => {
+        document.querySelectorAll('.rate-input').forEach(inp => {
+          const val = parseFloat(inp.value);
+          if (val > 0) state.ratesToILS[inp.dataset.rateCur] = val;
+        });
+        saveState();
+        renderAll();
+        closeGenericModal();
+        showToast('שערי ההמרה עודכנו');
+      });
+    }
+
+    async function copyWhatsAppSummary() {
+      const group = getActiveGroup();
+      const transfers = simplifyDebts(computeGroupBalances(group));
+      const lines = [`*סיכום הוצאות — ${group.name}*`];
+      if (transfers.length === 0) lines.push('כולם מאוזנים! 🎉');
+      else {
+        lines.push('העברות לסגירת חשבון:');
+        transfers.forEach(t => lines.push(`• ${t.from} ➡️ ${t.to}: ${formatMoney(t.amountILS, 'ILS')}`));
+      }
+      const text = lines.join('\n');
+      try { await navigator.clipboard.writeText(text); } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast('הסיכום הועתק לוואטסאפ!');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ---------- Init ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      hydrateFromUrlParams();
+      renderAll();
+
+      const urlRoom = new URLSearchParams(window.location.search).get('room');
+      if (urlRoom) joinP2PRoom(urlRoom);
+
+      document.querySelectorAll('[data-main-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab));
+      });
+
+      document.getElementById('expenseSearch').addEventListener('input', () => renderExpensesList(getActiveGroup()));
+      document.getElementById('categoryFilter').addEventListener('change', () => renderExpensesList(getActiveGroup()));
+
+      document.getElementById('btnOpenAddExpense').addEventListener('click', openAddExpenseModal);
+      document.getElementById('btnMobileFabAdd').addEventListener('click', openAddExpenseModal);
+      document.getElementById('btnCloseAddExpense').addEventListener('click', closeAddExpenseModal);
+      document.getElementById('btnCancelAddExpense').addEventListener('click', closeAddExpenseModal);
+
+      document.querySelectorAll('.split-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setSplitMode(btn.dataset.splitMode));
+      });
+
+      document.getElementById('btnAddManualItem').addEventListener('click', () => {
+        const group = getActiveGroup();
+        draftExpense.items.push({ id: 'item_' + Date.now(), name: `פריט ${draftExpense.items.length + 1}`, price: 0, assignedTo: [...group.members] });
+        renderSplitModeBody();
+      });
+
+      ['expAmount', 'expCurrency', 'expTipPercent'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          if (id === 'expTipPercent' && draftExpense.splitMode === 'items') syncAmountFromItems();
+          updateLiveSplitPreview();
+        });
+      });
+
+      document.getElementById('receiptFileInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (file) handleReceiptImage(file);
+      });
+
+      document.querySelectorAll('.demo-receipt-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const type = btn.dataset.demoReceipt;
+          const imgEl = document.getElementById('receiptPreviewImg');
+          imgEl.src = generateDemoReceiptImage(type);
+          imgEl.classList.remove('hidden');
+          document.getElementById('receiptEmptyPreview').classList.add('hidden');
+          const overlay = document.getElementById('scannerOverlay');
+          document.getElementById('scannerStatusText').textContent = 'מפענח חשבונית לדוגמה...';
+          overlay.classList.remove('hidden');
+          await new Promise(r => setTimeout(r, 800));
+          overlay.classList.add('hidden');
+          if (type === 'budapest_dinner') {
+            applyParsedReceipt({
+              merchant: 'Paprika Vendéglő Budapest', currency: 'HUF', tipPercent: 10, category: 'food',
+              items: [
+                { name: 'Goulash Soup x2', price: 7600 },
+                { name: 'Chicken Paprikash', price: 5400 },
+                { name: 'Lángos Classic', price: 3200 },
+                { name: 'Soproni Beer x4', price: 5200 }
+              ]
+            });
+          } else {
+            applyParsedReceipt({
+              merchant: 'שופרסל תל אביב', currency: 'ILS', tipPercent: 0, category: 'shopping',
+              items: [
+                { name: 'חלב וגבינות', price: 42 },
+                { name: 'לחם ומאפים', price: 38 },
+                { name: 'יין וחטיפים', price: 115 },
+                { name: 'פירות וירקות', price: 65 }
+              ]
+            });
+          }
+          showToast('החשבונית פוענחה!');
+        });
+      });
+
+      document.getElementById('btnParseRawText').addEventListener('click', () => {
+        const txt = document.getElementById('rawReceiptText').value.trim();
+        if (!txt) return showToast('הדביקו טקסט תחילה', 'error');
+        applyParsedReceipt(parseReceiptTextHeuristics(txt));
+        showToast('הטקסט פוענח!');
+      });
+
+      document.getElementById('btnSaveExpense').addEventListener('click', () => {
+        const title = document.getElementById('expTitle').value.trim() || 'הוצאה חדשה';
+        const amount = parseFloat(document.getElementById('expAmount').value) || 0;
+        if (amount <= 0) return showToast('נא להזין סכום גדול מ-0', 'error');
+        const currency = document.getElementById('expCurrency').value;
+        const payer = document.getElementById('expPayer').value;
+        const category = document.getElementById('expCategory').value;
+        const date = document.getElementById('expDate').value || new Date().toISOString().slice(0, 10);
+        const tipPercent = parseFloat(document.getElementById('expTipPercent').value) || 0;
+        const splits = computeDraftSplits();
+        const group = getActiveGroup();
+        group.expenses.push({
+          id: 'exp_' + Date.now(), title, amount, currency, payer, category, date,
+          splitMode: draftExpense.splitMode, tipPercent,
+          items: draftExpense.splitMode === 'items' ? draftExpense.items : [],
+          splits
+        });
+        logGroupActivity(group, `הוסיף/ה הוצאה: "${title}" בסך ${formatMoney(amount, currency)} (שולם ע״י ${payer})`, payer);
+        saveState();
+        closeAddExpenseModal();
+        renderAll();
+        showToast('ההוצאה נשמרה!');
+      });
+
+      // P2P Modal
+      document.getElementById('btnOpenCloudSync').addEventListener('click', () => {
+        refreshCloudModalUi();
+        document.getElementById('modalCloudSync').classList.remove('hidden');
+        document.getElementById('modalCloudSync').classList.add('flex');
+      });
+      document.getElementById('btnCloseCloudSync').addEventListener('click', () => {
+        document.getElementById('modalCloudSync').classList.add('hidden');
+        document.getElementById('modalCloudSync').classList.remove('flex');
+      });
+      document.getElementById('btnStartP2PHost').addEventListener('click', startP2PHost);
+      document.getElementById('btnStopP2P').addEventListener('click', () => {
+        stopP2P();
+        showToast('חיבור ה-P2P נסגר', 'info');
+      });
+      document.getElementById('btnJoinP2PRoom').addEventListener('click', () => {
+        joinP2PRoom(document.getElementById('p2pJoinRoomInput').value);
+      });
+      document.getElementById('btnCopyRoomCode').addEventListener('click', async () => {
+        if (!p2pRoomId) return;
+        try { await navigator.clipboard.writeText(p2pRoomId); } catch (e) {}
+        showToast(`קוד החדר ${p2pRoomId} הועתק!`);
+      });
+      document.getElementById('btnCopyShareLink').addEventListener('click', async () => {
+        const link = buildShareUrl();
+        document.getElementById('shareLinkPreview').value = link;
+        try { await navigator.clipboard.writeText(link); } catch (e) {
+          const inp = document.getElementById('shareLinkPreview');
+          inp.select();
+          document.execCommand('copy');
+        }
+        showToast('קישור השיתוף הועתק!');
+      });
+
+      // AI / OCR Settings
+      document.getElementById('btnOpenAiSettings').addEventListener('click', () => {
+        document.getElementById('geminiApiKeyInput').value = state.geminiApiKey || '';
+        document.getElementById('modalAiSettings').classList.remove('hidden');
+        document.getElementById('modalAiSettings').classList.add('flex');
+      });
+      document.getElementById('btnCloseAiSettings').addEventListener('click', () => {
+        document.getElementById('modalAiSettings').classList.add('hidden');
+        document.getElementById('modalAiSettings').classList.remove('flex');
+      });
+      document.getElementById('btnSaveAiSettings').addEventListener('click', () => {
+        state.geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
+        saveState();
+        renderBadges();
+        document.getElementById('modalAiSettings').classList.add('hidden');
+        document.getElementById('modalAiSettings').classList.remove('flex');
+        showToast('הגדרות OCR נשמרו');
+      });
+      document.getElementById('btnClearApiKey').addEventListener('click', () => {
+        state.geminiApiKey = '';
+        document.getElementById('geminiApiKeyInput').value = '';
+        saveState();
+        renderBadges();
+        showToast('נוקה', 'info');
+      });
+      document.getElementById('btnResetDemoData').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        renderAll();
+        document.getElementById('modalAiSettings').classList.add('hidden');
+        document.getElementById('modalAiSettings').classList.remove('flex');
+        showToast('הנתונים אופסו', 'info');
+      });
+
+      // Group, Members, Rates, Summary, CSV
+      document.getElementById('btnNewGroup').addEventListener('click', openNewGroupModal);
+      document.getElementById('btnNewGroupMobile').addEventListener('click', openNewGroupModal);
+      document.getElementById('btnManageMembers').addEventListener('click', openManageMembersModal);
+      document.getElementById('btnManageMembersMobile').addEventListener('click', openManageMembersModal);
+      document.getElementById('btnEditRates').addEventListener('click', openEditRatesModal);
+      document.getElementById('btnEditRatesMobile').addEventListener('click', openEditRatesModal);
+      document.getElementById('btnCopySummary').addEventListener('click', copyWhatsAppSummary);
+      document.getElementById('btnCopySummaryMobile').addEventListener('click', copyWhatsAppSummary);
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const group = getActiveGroup();
+        const rows = [['תאריך', 'תיאור', 'קטגוריה', 'שולם ע״י', 'סכום', 'מטבע', 'שווה ערך בש״ח']];
+        group.expenses.forEach(e => {
+          rows.push([e.date, `"${e.title.replace(/"/g, '""')}"`, CATEGORY_LABELS[e.category] || e.category, e.payer, e.amount, e.currency, Math.round(toILS(e.amount, e.currency))]);
+        });
+        const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${group.name.replace(/\s+/g, '_')}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('קובץ ה-CSV הורד');
+      });
+
+      document.getElementById('btnCloseGenericModal').addEventListener('click', closeGenericModal);
+      document.getElementById('btnCancelGenericModal').addEventListener('click', closeGenericModal);
+      document.getElementById('btnConfirmGenericModal').addEventListener('click', () => {
+        if (genericConfirmHandler) genericConfirmHandler();
+      });
+    });
+  </script>
+</body>
+</html>
