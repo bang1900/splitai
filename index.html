@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
@@ -86,10 +87,6 @@
         <button type="button" id="btnOpenCloudSync" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition min-h-[40px]">
           <i data-lucide="radio" class="w-4 h-4 text-emerald-600"></i>
           <span id="p2pBadgeText">שיתוף P2P</span>
-        </button>
-        <button type="button" id="btnOpenAiSettings" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition min-h-[40px]">
-          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
-          <span class="hidden sm:inline" id="aiModeBadgeText">OCR חכם</span>
         </button>
         <button type="button" id="btnOpenAddExpense" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition min-h-[40px]">
           <i data-lucide="camera" class="w-4 h-4"></i>
@@ -490,7 +487,7 @@
         <div class="pt-2 border-t border-emerald-200/70 space-y-1.5">
           <label class="block text-xs font-semibold text-emerald-950">הצטרפות לחדר של חבר:</label>
           <div class="flex gap-2">
-            <input id="p2pJoinRoomInput" type="text" placeholder="קוד חדר (למשל splitai-4821)" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs text-left font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+            <input id="p2pJoinRoomInput" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="קוד חדר או 4 ספרות (למשל 5607)" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs text-left font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
             <button type="button" id="btnJoinP2PRoom" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">הצטרף</button>
           </div>
         </div>
@@ -516,35 +513,6 @@
     </div>
   </div>
 
-  <!-- Modal: OCR / AI Settings -->
-  <div id="modalAiSettings" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-end sm:items-center justify-center sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i>
-          <span>הגדרות פענוח חשבוניות (OCR)</span>
-        </h2>
-        <button type="button" id="btnCloseAiSettings" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        האפליקציה מפענחת חשבוניות אוטומטית בדפדפן. אם תרצו פענוח משופר עם מנוע Google Gemini Vision, אפשר להדביק כאן מפתח API (לא חובה).
-      </p>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Google Gemini API Key (אופציונלי)</label>
-        <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
-      </div>
-      <div class="flex items-center justify-between pt-2">
-        <button type="button" id="btnResetDemoData" class="text-xs text-rose-600 hover:underline font-medium">איפוס נתונים</button>
-        <div class="flex gap-2">
-          <button type="button" id="btnClearApiKey" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">נקה</button>
-          <button type="button" id="btnSaveAiSettings" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">שמור</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal: Generic Input Modal -->
   <div id="modalGeneric" class="fixed inset-0 bg-slate-900/50 z-40 hidden items-end sm:items-center justify-center sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl max-w-md w-full p-5 space-y-4">
@@ -566,7 +534,7 @@
   <div id="toastContainer" class="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-50 space-y-2 pointer-events-none"></div>
 
   <script>
-    const STORAGE_KEY = 'splitai_p2p_state_v2';
+    const STORAGE_KEY = 'splitai_p2p_state_v3';
     const CURRENCY_SYMBOLS = { ILS: '₪', HUF: 'Ft', EUR: '€', USD: '$', GBP: '£' };
     const CATEGORY_LABELS = {
       food: 'אוכל ומסעדות',
@@ -584,87 +552,16 @@
 
     function createDefaultState() {
       return {
-        geminiApiKey: '',
-        activeGroupId: 'grp_budapest',
+        activeGroupId: 'grp_main',
         ratesToILS: { ILS: 1, HUF: 0.01, EUR: 4.0, USD: 3.7, GBP: 4.7 },
         groups: [
           {
-            id: 'grp_budapest',
-            name: 'טיול לבודפשט 🇭🇺',
-            members: ['אני', 'דניאל', 'נועה', 'עומר'],
-            deletedExpenseIds: [],
-            activityLog: [
-              { id: 'log_1', timestamp: '2026-11-19T18:00:00.000Z', actor: 'אני', text: 'יצר/ה את הקבוצה "טיול לבודפשט 🇭🇺"' },
-              { id: 'log_2', timestamp: '2026-11-20T21:15:00.000Z', actor: 'אני', text: 'הוסיף/ה הוצאה: "ארוחת ערב במסעדת Menza" (34,800 Ft)' }
-            ],
-            expenses: [
-              {
-                id: 'exp_1',
-                title: 'ארוחת ערב במסעדת Menza',
-                amount: 34800,
-                currency: 'HUF',
-                payer: 'אני',
-                category: 'food',
-                date: '2026-11-20',
-                splitMode: 'items',
-                tipPercent: 10,
-                items: [
-                  { id: 'i1', name: 'מרק גולאש מסורתי x2', price: 7800, assignedTo: ['אני', 'דניאל'] },
-                  { id: 'i2', name: 'שניצל וינאי + תוספת', price: 6900, assignedTo: ['נועה'] },
-                  { id: 'i3', name: 'פסטה כמהין', price: 6200, assignedTo: ['עומר'] },
-                  { id: 'i4', name: 'בירות ושתייה לכולם', price: 10700, assignedTo: ['אני', 'דניאל', 'נועה', 'עומר'] }
-                ],
-                splits: { 'אני': 7233, 'דניאל': 7233, 'נועה': 10533, 'עומר': 9801 }
-              },
-              {
-                id: 'exp_2',
-                title: 'מונית משדה התעופה למלון',
-                amount: 11200,
-                currency: 'HUF',
-                payer: 'דניאל',
-                category: 'transport',
-                date: '2026-11-19',
-                splitMode: 'equal',
-                tipPercent: 0,
-                items: [],
-                splits: { 'אני': 2800, 'דניאל': 2800, 'נועה': 2800, 'עומר': 2800 }
-              },
-              {
-                id: 'exp_3',
-                title: 'מרחצאות סצ׳ני (כרטיסים)',
-                amount: 120,
-                currency: 'EUR',
-                payer: 'נועה',
-                category: 'entertainment',
-                date: '2026-11-21',
-                splitMode: 'equal',
-                tipPercent: 0,
-                items: [],
-                splits: { 'אני': 30, 'דניאל': 30, 'נועה': 30, 'עומר': 30 }
-              }
-            ]
-          },
-          {
-            id: 'grp_home',
-            name: 'דירה בתל אביב 🏠',
-            members: ['אני', 'רוני', 'גיא'],
+            id: 'grp_main',
+            name: 'הקבוצה שלי',
+            members: ['אני', 'חבר 1'],
             deletedExpenseIds: [],
             activityLog: [],
-            expenses: [
-              {
-                id: 'exp_4',
-                title: 'קניות שבועיות AM:PM',
-                amount: 360,
-                currency: 'ILS',
-                payer: 'רוני',
-                category: 'shopping',
-                date: '2026-12-01',
-                splitMode: 'equal',
-                tipPercent: 0,
-                items: [],
-                splits: { 'אני': 120, 'רוני': 120, 'גיא': 120 }
-              }
-            ]
+            expenses: []
           }
         ]
       };
@@ -781,6 +678,21 @@
       });
     }
 
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }
+    };
+
+    function normalizeRoomCode(raw) {
+      let c = String(raw || '').trim().toLowerCase();
+      if (/^\d{4}$/.test(c)) c = 'splitai-' + c;
+      return c;
+    }
+
     function startP2PHost() {
       if (typeof Peer === 'undefined') {
         showToast('ספריית P2P עדיין נטענת, נסו שוב בעוד רגע', 'error');
@@ -790,7 +702,7 @@
       const code = 'splitai-' + Math.floor(1000 + Math.random() * 9000);
       p2pIsHost = true;
       p2pRoomId = code;
-      p2pPeer = new Peer(code);
+      p2pPeer = new Peer(code, PEER_CONFIG);
       p2pPeer.on('open', id => {
         p2pRoomId = id;
         refreshCloudModalUi();
@@ -798,7 +710,18 @@
         showToast(`חדר P2P פעיל: ${id}`);
       });
       p2pPeer.on('connection', conn => registerP2PConnection(conn));
-      p2pPeer.on('error', () => showToast('שגיאה בחיבור P2P — נסו שוב', 'error'));
+      p2pPeer.on('disconnected', () => {
+        if (p2pPeer && !p2pPeer.destroyed) {
+          try { p2pPeer.reconnect(); } catch (e) {}
+        }
+      });
+      p2pPeer.on('error', err => {
+        if (err && err.type === 'unavailable-id') {
+          startP2PHost();
+        } else {
+          showToast('שגיאה בחיבור P2P — נסו שוב', 'error');
+        }
+      });
     }
 
     function joinP2PRoom(targetRoomId) {
@@ -806,17 +729,28 @@
         showToast('ספריית P2P עדיין נטענת, נסו שוב בעוד רגע', 'error');
         return;
       }
-      const cleanId = targetRoomId.trim();
+      const cleanId = normalizeRoomCode(targetRoomId);
       if (!cleanId) return showToast('נא להזין קוד חדר', 'error');
       stopP2P();
       p2pIsHost = false;
       p2pRoomId = cleanId;
-      p2pPeer = new Peer();
+      p2pPeer = new Peer(PEER_CONFIG);
       p2pPeer.on('open', () => {
         const conn = p2pPeer.connect(cleanId, { reliable: true });
         registerP2PConnection(conn);
       });
-      p2pPeer.on('error', () => showToast('לא נמצא חדר P2P עם הקוד הזה', 'error'));
+      p2pPeer.on('disconnected', () => {
+        if (p2pPeer && !p2pPeer.destroyed) {
+          try { p2pPeer.reconnect(); } catch (e) {}
+        }
+      });
+      p2pPeer.on('error', err => {
+        if (err && err.type === 'peer-unavailable') {
+          showToast('החדר לא נמצא — ודאו שהמארח השאיר את האתר פתוח', 'error');
+        } else {
+          showToast('שגיאת חיבור P2P — נסו לרענן', 'error');
+        }
+      });
     }
 
     function stopP2P() {
@@ -947,8 +881,6 @@
     }
 
     function renderBadges() {
-      const aiBadge = document.getElementById('aiModeBadgeText');
-      if (aiBadge) aiBadge.textContent = state.geminiApiKey ? 'Gemini OCR' : 'OCR חכם';
       const p2pBadge = document.getElementById('p2pBadgeText');
       if (p2pBadge) {
         p2pBadge.textContent = p2pRoomId
@@ -1059,9 +991,18 @@
 
       if (filtered.length === 0) {
         list.innerHTML = `
-          <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
-            אין הוצאות תואמות. לחצו על כפתור המצלמה כדי לסרוק חשבונית!
+          <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="receipt-text" class="w-6 h-6"></i>
+            </div>
+            <div class="text-slate-800 font-bold text-sm">עדיין אין הוצאות בקבוצה זו</div>
+            <p class="text-slate-500 text-xs max-w-xs mx-auto">הוסיפו משתתפים, סרקו חשבונית ראשונה או התחברו ב-P2P עם חברים</p>
+            <button type="button" id="btnEmptyAddExpense" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>סרוק / הוסף הוצאה ראשונה</span>
+            </button>
           </div>`;
+        list.querySelector('#btnEmptyAddExpense').addEventListener('click', openAddExpenseModal);
         return;
       }
 
@@ -1254,7 +1195,7 @@
       draftExpense = {
         title: '',
         amount: 0,
-        currency: group.id === 'grp_budapest' ? 'HUF' : 'ILS',
+        currency: 'ILS',
         payer: group.members[0] || 'אני',
         category: 'food',
         date: new Date().toISOString().slice(0, 10),
@@ -1484,24 +1425,16 @@
         imgEl.src = dataUrl;
         imgEl.classList.remove('hidden');
         document.getElementById('receiptEmptyPreview').classList.add('hidden');
-        await runAiReceiptPipeline(dataUrl, file.type || 'image/jpeg');
+        await runAiReceiptPipeline(dataUrl);
       };
       reader.readAsDataURL(file);
     }
 
-    async function runAiReceiptPipeline(dataUrl, mimeType) {
+    async function runAiReceiptPipeline(dataUrl) {
       const overlay = document.getElementById('scannerOverlay');
       const statusText = document.getElementById('scannerStatusText');
       overlay.classList.remove('hidden');
-
       try {
-        if (state.geminiApiKey) {
-          statusText.textContent = 'מנתח חשבונית עם Google Gemini...';
-          const parsed = await parseWithGeminiVision(dataUrl, mimeType, state.geminiApiKey);
-          applyParsedReceipt(parsed);
-          showToast('החשבונית פוענחה בהצלחה!');
-          return;
-        }
         statusText.textContent = 'מריץ פענוח OCR בדפדפן...';
         const { data: { text } } = await Tesseract.recognize(dataUrl, 'eng+heb', {
           logger: m => {
@@ -1518,20 +1451,6 @@
       } finally {
         overlay.classList.add('hidden');
       }
-    }
-
-    async function parseWithGeminiVision(dataUrl, mimeType, apiKey) {
-      const base64Data = dataUrl.split(',')[1];
-      const prompt = `Extract receipt details into strict JSON with keys: "merchant": string, "currency": one of ["ILS","HUF","EUR","USD","GBP"], "tipPercent": number, "category": one of ["food","transport","lodging","shopping","entertainment"], "items": array of {"name": string, "price": number}. Return ONLY valid JSON.`;
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }] })
-      });
-      if (!resp.ok) throw new Error('Gemini API error');
-      const json = await resp.json();
-      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      return JSON.parse(rawText.replace(/```json|```/g, '').trim());
     }
 
     function parseReceiptTextHeuristics(text) {
@@ -1746,6 +1665,12 @@
       hydrateFromUrlParams();
       renderAll();
 
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && p2pPeer && p2pPeer.disconnected && !p2pPeer.destroyed) {
+          try { p2pPeer.reconnect(); } catch (e) {}
+        }
+      });
+
       const urlRoom = new URLSearchParams(window.location.search).get('room');
       if (urlRoom) joinP2PRoom(urlRoom);
 
@@ -1885,40 +1810,6 @@
         showToast('קישור השיתוף הועתק!');
       });
 
-      // AI / OCR Settings
-      document.getElementById('btnOpenAiSettings').addEventListener('click', () => {
-        document.getElementById('geminiApiKeyInput').value = state.geminiApiKey || '';
-        document.getElementById('modalAiSettings').classList.remove('hidden');
-        document.getElementById('modalAiSettings').classList.add('flex');
-      });
-      document.getElementById('btnCloseAiSettings').addEventListener('click', () => {
-        document.getElementById('modalAiSettings').classList.add('hidden');
-        document.getElementById('modalAiSettings').classList.remove('flex');
-      });
-      document.getElementById('btnSaveAiSettings').addEventListener('click', () => {
-        state.geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
-        saveState();
-        renderBadges();
-        document.getElementById('modalAiSettings').classList.add('hidden');
-        document.getElementById('modalAiSettings').classList.remove('flex');
-        showToast('הגדרות OCR נשמרו');
-      });
-      document.getElementById('btnClearApiKey').addEventListener('click', () => {
-        state.geminiApiKey = '';
-        document.getElementById('geminiApiKeyInput').value = '';
-        saveState();
-        renderBadges();
-        showToast('נוקה', 'info');
-      });
-      document.getElementById('btnResetDemoData').addEventListener('click', () => {
-        state = createDefaultState();
-        saveState();
-        renderAll();
-        document.getElementById('modalAiSettings').classList.add('hidden');
-        document.getElementById('modalAiSettings').classList.remove('flex');
-        showToast('הנתונים אופסו', 'info');
-      });
-
       // Group, Members, Rates, Summary, CSV
       document.getElementById('btnNewGroup').addEventListener('click', openNewGroupModal);
       document.getElementById('btnNewGroupMobile').addEventListener('click', openNewGroupModal);
@@ -1955,3 +1846,4 @@
   </script>
 </body>
 </html>
+```
